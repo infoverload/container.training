@@ -111,11 +111,11 @@ class Slide(object):
 
         # Remove commented-out slides
         # (remark.js considers ??? to be the separator for speaker notes)
-        content = re.split("\n\?\?\?\n", content)[0]
+        content = re.split(r"\n\?\?\?\n", content)[0]
         self.content = content
 
         self.snippets = []
-        exercises = re.findall("\.exercise\[(.*)\]", content, re.DOTALL)
+        exercises = re.findall(r"\.exercise\[(.*)\]", content, re.DOTALL)
         for exercise in exercises:
             if "```" in exercise:
                 previous = None
@@ -193,7 +193,7 @@ def wait_for_prompt():
         if last_line == "$":
             # This is a perfect opportunity to grab the node's IP address
             global IPADDR
-            IPADDR = re.findall("\[(.*)\]", output, re.MULTILINE)[-1]
+            IPADDR = re.findall(r"\[(.*)\]", output, re.MULTILINE)[-1]
             return
         # When we are in an alpine container, the prompt will be "/ #"
         if last_line == "/ #":
@@ -265,12 +265,20 @@ export PS1="\n[{ipaddr}] \u@\h:\w\n\$ "
 
 
 slides = [Slide("Dummy slide zero")]
-content = open(sys.argv[1]).read()
+if len(sys.argv) < 2:
+    slide_file = click.prompt("Please enter the slide file path")
+else:
+    slide_file = sys.argv[1]
+content = open(slide_file).read()
 
 # OK, this part is definitely hackish, and will break if the
 # excludedClasses parameter is not on a single line.
-excluded_classes = re.findall("excludedClasses: (\[.*\])", content)
-excluded_classes = set(eval(excluded_classes[0]))
+excluded_classes = re.findall(r"excludedClasses: (\[.*\])", content)
+if excluded_classes:
+    excluded_classes = set(eval(excluded_classes[0]))
+else:
+    excluded_classes = set()
+
 
 for slide in re.split("\n---?\n", content):
     slide_classes = re.findall("class: (.*)", slide)
